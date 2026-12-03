@@ -16,6 +16,7 @@ import 'fiscal/nfse_admin_screen.dart';
 import 'monitoramento/sistema_logs_screen.dart';
 import 'modulos/trial_solicitacoes_screen.dart';
 import 'modulos/termo_contrato_saas_screen.dart';
+import 'precos/servico_preco_screen.dart';
 import 'sistema/sistema_menu_screen.dart';
 
 /// Shell pos-login do Painel do Dono. Fase 3: os 5 modulos reais (Licenca,
@@ -208,6 +209,20 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                 ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              child: ListTile(
+                key: const Key('home_servico_preco_tile'),
+                leading: const Icon(Icons.sell_outlined),
+                title: const Text('Preços por serviço'),
+                subtitle: const Text(
+                    'Quanto cada documento emitido debita dos créditos no Emitaí.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ServicoPrecoScreen()),
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.md),

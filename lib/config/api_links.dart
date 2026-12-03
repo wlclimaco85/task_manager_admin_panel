@@ -374,5 +374,9 @@ class ApiLinks {
   static String trialCriarEmpresa(int solicitacaoId) =>
       '$_baseUrl/api/admin/trial/solicitacoes/$solicitacaoId/criar-empresa';
   static String get trialTermos => '$_baseUrl/api/admin/trial/termos';
+
+  // Preco por servico cobrado em credito (Emitai).
+  static String get servicoPrecos => '$_baseUrl/api/servico-preco';
+  static String servicoPreco(int id) => '$_baseUrl/api/servico-preco/$id';
   static String trialTermo(int id) => '$_baseUrl/api/admin/trial/termos/$id';
 }
