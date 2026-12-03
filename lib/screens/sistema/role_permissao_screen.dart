@@ -1,3 +1,4 @@
+import 'package:task_manager_admin_panel/utils/role_rotulos.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -108,10 +109,7 @@ class RolePermissaoScreenState extends State<RolePermissaoScreen> {
           .whereType<Map>()
           .map((j) => RolePermissao.fromJson(Map<String, dynamic>.from(j)))
           .toList();
-      _roles = rolesRaw
-          .whereType<Map>()
-          .map((r) => {'id': r['id'], 'description': r['description']})
-          .toList();
+      _roles = rotularRoles(rolesRaw.whereType<Map>().toList());
       if (_roles.isNotEmpty) _roleId = _roles.first['id'] as int?;
       _carregando = false;
     });
