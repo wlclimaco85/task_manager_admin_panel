@@ -13,6 +13,8 @@ double? lerLancamento(String texto) {
   var t = texto.trim();
   final negativo = t.startsWith('-');
   if (negativo) t = t.substring(1);
+  // "1.500" sem virgula e' milhar, nao 1,50.
+  if (RegExp(r'^[0-9]{1,3}([.][0-9]{3})+$').hasMatch(t)) t = t.replaceAll('.', '');
   final v = lerPreco(t);
   if (v == null || v == 0 || double.parse(v.toStringAsFixed(2)) != v) return null;
   return negativo ? -v : v;

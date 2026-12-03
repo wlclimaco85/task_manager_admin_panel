@@ -12,7 +12,7 @@ http.Response _json(Object corpo) => http.Response(jsonEncode(corpo), 200,
 
 void main() {
   test('lerLancamento aceita estorno e recusa zero ou 3 casas', () {
-    expect(lerLancamento('50,00'), 50);
+    expect(lerLancamento('50,00'), 50);    expect(lerLancamento('1.500'), 1500);
     expect(lerLancamento('-10,5'), -10.5);
     for (final ruim in ['', '0', 'abc', '1,005', '--1']) {
       expect(lerLancamento(ruim), isNull, reason: ruim);
