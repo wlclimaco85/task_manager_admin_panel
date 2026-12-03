@@ -52,6 +52,33 @@ void main() {
 
     expect(enviados.single['valor'], 50);
     expect(enviados.single['descricao'], 'Pix recebido');
+    expect(enviados.single['chave'], isNotEmpty);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('reserva presa pode ser devolvida pelo dono', (t) async {
+    final enviados = <String>[];
+    final cliente = MockClient((req) async {
+      if (req.method == 'POST') {
+        enviados.add('${req.url.path} ${req.body}');
+        return _json({});
+      }
+      return _json({
+        'saldo': 9,
+        'movimentos': [
+          {'id': 3, 'status': 'RESERVADO', 'referencia': 'NFE:1', 'valor': -1}
+        ]
+      });
+    });
+    await t.pumpWidget(MaterialApp(
+        home: CarteiraDetalheScreen(
+            empresaId: 7, empresa: 'Loja Boa', networkCaller: NetworkCaller(client: cliente))));
+    await t.pumpAndSettle();
+    await t.tap(find.text('NFE:1'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('reserva_devolver')));
+    await t.pumpAndSettle();
+
+    expect(enviados.single, endsWith('/api/credito/movimentos/3/resolver {"confirmar":false}'));
   });
 }

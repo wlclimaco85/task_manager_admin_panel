@@ -380,6 +380,8 @@ class ApiLinks {
   static String servicoPreco(int id) => '$_baseUrl/api/servico-preco/$id';
   static String get creditoCarteiras => '$_baseUrl/api/credito/carteiras';
   static String creditoCarteira(int empresaId) => '$_baseUrl/api/credito/carteiras/$empresaId';
+  static String creditoResolver(int movimentoId) =>
+      '$_baseUrl/api/credito/movimentos/$movimentoId/resolver';
   static String creditoLancamento(int empresaId) =>
       '$_baseUrl/api/credito/carteiras/$empresaId/lancamento';
   static String trialTermo(int id) => '$_baseUrl/api/admin/trial/termos/$id';
