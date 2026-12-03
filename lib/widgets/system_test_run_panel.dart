@@ -48,6 +48,7 @@ class _SystemTestRunPanelState extends State<SystemTestRunPanel> {
     'TRIAL_REQUEST': 'Trial Request',
     'ACESSOS': 'Acessos (painel do dono)',
     'SERVICO_PRECO': 'Preços por serviço (créditos)',
+    'CREDITO': 'Carteira de créditos',
     'TODOS': 'Tudo: fases 1 e 2',
   };
 

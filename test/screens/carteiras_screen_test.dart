@@ -1,0 +1,57 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:task_manager_admin_panel/screens/precos/carteiras_screen.dart';
+import 'package:task_manager_admin_panel/services/network_caller.dart';
+
+http.Response _json(Object corpo) => http.Response(jsonEncode(corpo), 200,
+    headers: {'content-type': 'application/json; charset=utf-8'});
+
+void main() {
+  test('lerLancamento aceita estorno e recusa zero ou 3 casas', () {
+    expect(lerLancamento('50,00'), 50);
+    expect(lerLancamento('-10,5'), -10.5);
+    for (final ruim in ['', '0', 'abc', '1,005', '--1']) {
+      expect(lerLancamento(ruim), isNull, reason: ruim);
+    }
+    expect(formatarSaldo(-0.3), '- R\$ 0,30');
+  });
+
+  testWidgets('abre a carteira e lanca credito com motivo, no celular', (t) async {
+    t.view.physicalSize = const Size(375, 800);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+    final enviados = <Map<String, dynamic>>[];
+    final cliente = MockClient((req) async {
+      if (req.method == 'POST') {
+        enviados.add(jsonDecode(req.body) as Map<String, dynamic>);
+        return _json({});
+      }
+      if (req.url.path.endsWith('/carteiras')) {
+        return _json([
+          {'empresaId': 7, 'empresa': 'Loja Boa', 'cnpj': '1', 'saldo': 10}
+        ]);
+      }
+      return _json({'saldo': 10, 'movimentos': []});
+    });
+    await t.pumpWidget(MaterialApp(home: CarteirasScreen(networkCaller: NetworkCaller(client: cliente))));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('carteira_7')));
+    await t.pumpAndSettle();
+    expect(find.text('Saldo: R\$ 10,00'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('lancar_credito')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('lancamento_valor')), '50,00');
+    await t.enterText(find.byKey(const Key('lancamento_motivo')), 'Pix recebido');
+    await t.tap(find.byKey(const Key('lancamento_confirmar')));
+    await t.pumpAndSettle();
+
+    expect(enviados.single['valor'], 50);
+    expect(enviados.single['descricao'], 'Pix recebido');
+    expect(t.takeException(), isNull);
+  });
+}

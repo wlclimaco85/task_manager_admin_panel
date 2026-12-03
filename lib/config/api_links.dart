@@ -378,5 +378,9 @@ class ApiLinks {
   // Preco por servico cobrado em credito (Emitai).
   static String get servicoPrecos => '$_baseUrl/api/servico-preco';
   static String servicoPreco(int id) => '$_baseUrl/api/servico-preco/$id';
+  static String get creditoCarteiras => '$_baseUrl/api/credito/carteiras';
+  static String creditoCarteira(int empresaId) => '$_baseUrl/api/credito/carteiras/$empresaId';
+  static String creditoLancamento(int empresaId) =>
+      '$_baseUrl/api/credito/carteiras/$empresaId/lancamento';
   static String trialTermo(int id) => '$_baseUrl/api/admin/trial/termos/$id';
 }

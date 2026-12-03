@@ -16,6 +16,7 @@ import 'fiscal/nfse_admin_screen.dart';
 import 'monitoramento/sistema_logs_screen.dart';
 import 'modulos/trial_solicitacoes_screen.dart';
 import 'modulos/termo_contrato_saas_screen.dart';
+import 'precos/carteiras_screen.dart';
 import 'precos/servico_preco_screen.dart';
 import 'sistema/sistema_menu_screen.dart';
 
@@ -209,6 +210,19 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                 ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              child: ListTile(
+                key: const Key('home_carteiras_tile'),
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: const Text('Carteiras de crédito'),
+                subtitle: const Text('Saldo e extrato das empresas do Emitaí; lançar crédito.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CarteirasScreen()),
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
