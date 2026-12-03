@@ -81,4 +81,25 @@ void main() {
 
     expect(enviados.single, endsWith('/api/credito/movimentos/3/resolver {"confirmar":false}'));
   });
+
+  testWidgets('abrir carteira confirma o nome da empresa antes de cobrar', (t) async {
+    final posts = <String>[];
+    final cliente = MockClient((req) async {
+      if (req.method == 'POST') posts.add(req.url.path);
+      if (req.url.path.endsWith('/carteiras')) return _json([]);
+      return _json({'empresa': 'Loja Boa', 'cnpj': '123', 'saldo': 0, 'movimentos': []});
+    });
+    await t.pumpWidget(MaterialApp(home: CarteirasScreen(networkCaller: NetworkCaller(client: cliente))));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('abrir_carteira')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('abrir_empresa_id')), '7');
+    await t.tap(find.byKey(const Key('abrir_confirmar')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Loja Boa'), findsOneWidget);
+    expect(posts, isEmpty);
+    await t.tap(find.byKey(const Key('abrir_cobrar')));
+    await t.pumpAndSettle();
+    expect(posts.single, endsWith('/api/credito/carteiras/7'));
+  });
 }

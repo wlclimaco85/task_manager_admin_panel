@@ -115,8 +115,32 @@ class _CarteirasScreenState extends State<CarteirasScreen> {
         ],
       ),
     );
-    if (empresaId == null) return;
+    if (empresaId == null || !mounted) return;
     try {
+      // mostra nome e CNPJ: um dígito errado passaria a cobrar outra empresa
+      final dados = await _rede.getRequest(ApiLinks.creditoCarteira(empresaId));
+      if (!mounted) return;
+      final nome = dados.body?['empresa'];
+      if (!dados.isSuccess || nome == null) {
+        SnackbarUtils.showError(context, 'Empresa $empresaId não encontrada.');
+        return;
+      }
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Confirmar empresa'),
+          content: Text('Passar a cobrar $nome (CNPJ ${dados.body?['cnpj'] ?? '-'}) '
+              'por documento emitido?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            ElevatedButton(
+                key: const Key('abrir_cobrar'),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Cobrar')),
+          ],
+        ),
+      );
+      if (ok != true) return;
       final r = await _rede.postRequest(ApiLinks.creditoCarteira(empresaId), const {});
       if (!mounted) return;
       if (r.isSuccess) {
@@ -186,8 +210,9 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
   String? _erro;
   num _saldo = 0;
   bool _enviando = false;
-  // lançamento que falhou: repetir o mesmo reaproveita a chave e o servidor não duplica
-  Map<String, dynamic>? _pendente;
+  // lançamento que falhou: repetir o mesmo reaproveita a chave e o servidor não duplica,
+  // mesmo depois de sair da tela e voltar
+  static final Map<int, Map<String, dynamic>> _pendentes = {};
   List<Map<String, dynamic>> _movimentos = const [];
 
   @override
@@ -272,18 +297,19 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
       ),
     );
     if (corpo == null) return;
-    final repetido = _pendente != null &&
-        _pendente!['valor'] == corpo['valor'] &&
-        _pendente!['descricao'] == corpo['descricao'];
-    corpo['chave'] = repetido ? _pendente!['chave'] : '${DateTime.now().microsecondsSinceEpoch}';
-    _pendente = corpo;
+    final pendente = _pendentes[widget.empresaId];
+    final repetido = pendente != null &&
+        pendente['valor'] == corpo['valor'] &&
+        pendente['descricao'] == corpo['descricao'];
+    corpo['chave'] = repetido ? pendente['chave'] : '${DateTime.now().microsecondsSinceEpoch}';
+    _pendentes[widget.empresaId] = corpo;
     setState(() => _enviando = true);
     try {
       final r = await widget.networkCaller.postRequest(
           ApiLinks.creditoLancamento(widget.empresaId), corpo);
       if (!mounted) return;
       if (r.isSuccess) {
-        _pendente = null;
+        _pendentes.remove(widget.empresaId);
         SnackbarUtils.showSuccess(context, 'Lançamento gravado.');
         await _carregar();
       } else {
@@ -293,7 +319,10 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
       }
     } catch (e, st) {
       AppLogger.i.error('Carteira ${widget.empresaId}: falha ao lançar: $e', st);
-      if (mounted) SnackbarUtils.showError(context, 'Sem conexão com o servidor.');
+      if (mounted) {
+        SnackbarUtils.showError(context, 'Sem conexão com o servidor.');
+        await _carregar(); // o lançamento pode ter sido gravado
+      }
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
