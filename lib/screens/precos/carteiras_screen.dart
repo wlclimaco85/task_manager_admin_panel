@@ -259,6 +259,18 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
     }
   }
 
+  /// Relê o extrato antes de avisar: o lançamento pode ter sido gravado apesar do erro.
+  Future<void> _aposFalha(String mensagem) async {
+    final enviado = _pendentes[widget.empresaId]?['chave'];
+    await _carregar();
+    if (!mounted) return;
+    if (enviado != null && !_pendentes.containsKey(widget.empresaId)) {
+      SnackbarUtils.showSuccess(context, 'O lançamento foi gravado. Não lance de novo.');
+    } else {
+      SnackbarUtils.showError(context, mensagem);
+    }
+  }
+
   Future<void> _lancar() async {
     if (_enviando) return;
     final valor = TextEditingController();
@@ -323,15 +335,12 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
         await _carregar();
       } else {
         AppLogger.i.warn('Carteira ${widget.empresaId}: lançamento HTTP ${r.statusCode}');
-        SnackbarUtils.showError(
-            context, '${r.body?['message'] ?? 'Falha ao lançar (HTTP ${r.statusCode}).'}');
-        await _carregar(); // o lançamento pode ter sido gravado
+        await _aposFalha('${r.body?['message'] ?? 'Falha ao lançar (HTTP ${r.statusCode}).'}');
       }
     } catch (e, st) {
       AppLogger.i.error('Carteira ${widget.empresaId}: falha ao lançar: $e', st);
       if (mounted) {
-        SnackbarUtils.showError(context, 'Sem conexão com o servidor.');
-        await _carregar(); // o lançamento pode ter sido gravado
+        await _aposFalha('Sem conexão com o servidor.');
       }
     } finally {
       if (mounted) setState(() => _enviando = false);
@@ -344,7 +353,7 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Resolver reserva'),
-        content: Text('${m['referencia'] ?? m['servico']}: confira no órgão se o documento '
+        content: Text('${m['descricao'] ?? m['referencia'] ?? m['servico']}: confira no órgão se o documento '
             'foi autorizado antes de decidir.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),

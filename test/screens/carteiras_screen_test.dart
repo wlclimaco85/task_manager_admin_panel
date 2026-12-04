@@ -130,5 +130,6 @@ void main() {
       await t.pumpAndSettle(const Duration(seconds: 6));
     }
     expect(chaves.toSet(), hasLength(2));
+    expect(find.textContaining('foi gravado'), findsWidgets);
   });
 }
