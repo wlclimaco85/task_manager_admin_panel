@@ -236,6 +236,7 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
           _movimentos = ((r.body?['movimentos'] as List?) ?? const [])
               .whereType<Map<String, dynamic>>()
               .toList();
+          _esquecerGravado();
         } else {
           _erro = 'Falha ao carregar o extrato (HTTP ${r.statusCode}).';
         }
@@ -247,6 +248,14 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
         _carregando = false;
         _erro = 'Sem conexão com o servidor.';
       });
+    }
+  }
+
+  /// Lancamento que deu erro mas aparece no extrato foi gravado: o proximo igual e' outro.
+  void _esquecerGravado() {
+    final chave = _pendentes[widget.empresaId]?['chave'];
+    if (chave != null && _movimentos.any((m) => m['referencia'] == 'MANUAL:$chave')) {
+      _pendentes.remove(widget.empresaId);
     }
   }
 
@@ -316,6 +325,7 @@ class _CarteiraDetalheScreenState extends State<CarteiraDetalheScreen> {
         AppLogger.i.warn('Carteira ${widget.empresaId}: lançamento HTTP ${r.statusCode}');
         SnackbarUtils.showError(
             context, '${r.body?['message'] ?? 'Falha ao lançar (HTTP ${r.statusCode}).'}');
+        await _carregar(); // o lançamento pode ter sido gravado
       }
     } catch (e, st) {
       AppLogger.i.error('Carteira ${widget.empresaId}: falha ao lançar: $e', st);

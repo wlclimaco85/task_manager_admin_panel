@@ -102,4 +102,33 @@ void main() {
     await t.pumpAndSettle();
     expect(posts.single, endsWith('/api/credito/carteiras/7'));
   });
+
+  testWidgets('lancamento que falhou mas gravou nao reaproveita a chave', (t) async {
+    final chaves = <String>[];
+    final cliente = MockClient((req) async {
+      if (req.method == 'POST') {
+        chaves.add((jsonDecode(req.body) as Map)['chave'] as String);
+        return http.Response('{}', 500);
+      }
+      return _json({
+        'saldo': 1,
+        'movimentos': [
+          for (final c in chaves) {'id': 1, 'status': 'CONFIRMADO', 'referencia': 'MANUAL:$c', 'valor': 5}
+        ]
+      });
+    });
+    await t.pumpWidget(MaterialApp(
+        home: CarteiraDetalheScreen(
+            empresaId: 8, empresa: 'Outra', networkCaller: NetworkCaller(client: cliente))));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await t.tap(find.byKey(const Key('lancar_credito')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('lancamento_valor')), '5');
+      await t.enterText(find.byKey(const Key('lancamento_motivo')), 'Pix');
+      await t.tap(find.byKey(const Key('lancamento_confirmar')));
+      await t.pumpAndSettle(const Duration(seconds: 6));
+    }
+    expect(chaves.toSet(), hasLength(2));
+  });
 }
