@@ -47,6 +47,7 @@ class _SystemTestRunPanelState extends State<SystemTestRunPanel> {
     'GME': 'GME',
     'TRIAL_REQUEST': 'Trial Request',
     'ACESSOS': 'Acessos (painel do dono)',
+    'DASHBOARD_FISCAL': 'Dashboard Fiscal',
     'SERVICO_PRECO': 'Preços por serviço (créditos)',
     'CREDITO': 'Carteira de créditos',
     'TODOS': 'Tudo: fases 1 e 2',
