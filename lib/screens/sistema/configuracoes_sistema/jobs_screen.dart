@@ -44,7 +44,7 @@ class _JobInfo {
 
   factory _JobInfo.fromMap(Map<String, dynamic> map) {
     return _JobInfo(
-      nome: (map['nome'] ?? map['name'] ?? map['jobName'] ?? '—').toString(),
+      nome: (map['jobNome'] ?? map['nome'] ?? map['name'] ?? map['jobName'] ?? '—').toString(),
       status: (map['status'] ?? map['ativo'] ?? '').toString(),
       ultimaExecucao: (map['ultimaExecucao'] ??
               map['lastExecution'] ??
@@ -168,6 +168,43 @@ class JobsScreenState extends State<JobsScreen> {
     return confirmed == true;
   }
 
+  /// Liga/desliga o faturamento automático. Serviço e série são escolhidos na tela de Mensalidades.
+  Future<void> _opcoesMensalidade() async {
+    final url = '${ApiLinks.baseUrl}/api/mensalidades/lote/config';
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final corpo = await _get(url);
+      final config = corpo['data'] is Map ? Map<String, dynamic>.from(corpo['data'] as Map) : corpo;
+      if (!mounted) return;
+      final ligado = config['faturarAutomatico'] == true;
+      final configurado = config['produtoId'] != null && config['serieId'] != null;
+      final confirmou = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Faturar as notas em lote no dia 1'),
+          content: Text(ligado
+              ? 'Ligado: o job já emite as notas.'
+              : configurado
+                  ? 'Desligado: o job só lança as mensalidades pendentes.'
+                  : 'Escolha antes o serviço e a série em Mensalidades > Faturar mensalidades > Opções.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Fechar')),
+            if (ligado || configurado)
+              FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(ligado ? 'Desligar' : 'Ligar')),
+          ],
+        ),
+      );
+      if (confirmou != true) return;
+      final resp = await _caller.putRequest(url, {...config, 'faturarAutomatico': !ligado});
+      messenger.showSnackBar(SnackBar(
+          content: Text(resp.isSuccess ? 'Opção salva.' : 'Erro ao salvar (HTTP ${resp.statusCode}).')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Erro nas opções do job: $e')));
+    }
+  }
+
   Future<void> _executar(_JobInfo job, {required bool forcar}) async {
     if (forcar) {
       final confirmed = await _confirmForcar(job.nome);
@@ -247,6 +284,9 @@ class JobsScreenState extends State<JobsScreen> {
           job: _jobs[index],
           onExecutar: (forcar) => _executar(_jobs[index], forcar: forcar),
           onHistorico: () => _abrirHistorico(_jobs[index]),
+          onOpcoes: _jobs[index].nome.startsWith('MensalidadeGeracaoJob')
+              ? _opcoesMensalidade
+              : null,
         ),
       ),
     );
@@ -258,11 +298,13 @@ class _JobRow extends StatefulWidget {
     required this.job,
     required this.onExecutar,
     required this.onHistorico,
+    this.onOpcoes,
   });
 
   final _JobInfo job;
   final void Function(bool forcar) onExecutar;
   final VoidCallback onHistorico;
+  final VoidCallback? onOpcoes;
 
   @override
   State<_JobRow> createState() => _JobRowState();
@@ -323,6 +365,12 @@ class _JobRowState extends State<_JobRow> {
                 ),
                 const Text('Forçar'),
                 const Spacer(),
+                if (widget.onOpcoes != null)
+                  IconButton(
+                    tooltip: 'Opções: faturar automaticamente',
+                    onPressed: widget.onOpcoes,
+                    icon: const Icon(Icons.settings, size: 18),
+                  ),
                 TextButton.icon(
                   key: Key('job_row_${job.nome}_historico_button'),
                   onPressed: widget.onHistorico,
