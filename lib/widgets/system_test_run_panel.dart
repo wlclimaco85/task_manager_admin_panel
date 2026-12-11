@@ -50,6 +50,7 @@ class _SystemTestRunPanelState extends State<SystemTestRunPanel> {
     'DASHBOARD_FISCAL': 'Dashboard Fiscal',
     'GESTAO_XML_SEFAZ': 'Gestão de XML: SEFAZ e GED',
     'MENSALIDADE_LOTE': 'Mensalidades em lote',
+    'PLANILHA_COLABORACAO': 'Planilha - edição simultânea',
     'SERVICO_PRECO': 'Preços por serviço (créditos)',
     'CREDITO': 'Carteira de créditos',
     'TODOS': 'Tudo: fases 1 e 2',
